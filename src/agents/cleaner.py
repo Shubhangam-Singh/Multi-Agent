@@ -1,0 +1,35 @@
+# src/agents/cleaner.py
+from pathlib import Path
+from src.llm import ask, extract_code
+from src.executor import run_code
+
+SYSTEM = """You are a data cleaning specialist. You receive a dataset schema with
+null counts and samples. Write ONE python script that:
+1. loads the file (name given below) with pandas; if a plain read_csv fails,
+   fall back to encoding='latin1'
+2. fixes ONLY what is needed: wrong dtypes (dates stored as text, numbers as text),
+   duplicate rows, impossible values (negative quantities, future dates)
+3. prints one line per fix, exactly: LOG: <what you did and how many rows>
+4. saves the result to 'cleaned.csv' in the current directory (index=False)
+Output ONLY the python code."""
+
+
+def cleaner_node(state) -> dict:
+    file_name = Path(state["file_path"]).name
+    raw = ask(SYSTEM,
+              f"File: {file_name}\n\nSchema:\n{state['schema_summary']}")
+    code = extract_code(raw)
+    result = run_code(code, state["run_dir"])
+
+    log = [ln[len("LOG: "):] for ln in result["stdout"].splitlines()
+           if ln.startswith("LOG:")]
+
+    cleaned = Path(state["run_dir"]) / "cleaned.csv"
+    if result["status"] != "ok" or not cleaned.exists():
+        log.append(f"Cleaning failed; using raw data. "
+                   f"({result['stderr'][:200]})")
+        # copy raw to cleaned.csv so downstream agents have a consistent path
+        import shutil
+        shutil.copy(state["file_path"], cleaned)
+
+    return {"cleaned_path": str(cleaned), "cleaning_log": log or ["No changes needed."]}

@@ -13,6 +13,10 @@ PROVIDERS = {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
         "model": "gemini-3.5-flash",
         "key_env": "GEMINI_API_KEY",
+        # gemini-3.5-flash is a thinking model on the OpenAI-compat endpoint:
+        # hidden reasoning tokens count against max_tokens. Cap the thinking so
+        # the budget goes to visible output (see NOTES.md, Phase 2).
+        "extra_kwargs": {"reasoning_effort": "low"},
     },
     "deepseek": {
         "base_url": "https://api.deepseek.com",
@@ -52,7 +56,7 @@ def _client_for(provider: str) -> OpenAI:
     return _CLIENTS[provider]
 
 
-def ask(system: str, user: str, max_tokens: int = 2000) -> str:
+def ask(system: str, user: str, max_tokens: int = 8000) -> str:
     """Plain text call. Used by agents that return code or prose.
 
     Tries the configured LLM_PROVIDER first; retries on 429 with backoff;
@@ -68,6 +72,7 @@ def ask(system: str, user: str, max_tokens: int = 2000) -> str:
     for provider in providers:
         client = _client_for(provider)
         model = PROVIDERS[provider]["model"]
+        extra = PROVIDERS[provider].get("extra_kwargs", {})
         for attempt in range(MAX_RATE_LIMIT_RETRIES):
             try:
                 resp = client.chat.completions.create(
@@ -77,6 +82,7 @@ def ask(system: str, user: str, max_tokens: int = 2000) -> str:
                         {"role": "system", "content": system},
                         {"role": "user", "content": user},
                     ],
+                    **extra,
                 )
                 return resp.choices[0].message.content
             except RateLimitError as e:
@@ -123,4 +129,10 @@ def extract_code(text: str) -> str:
     """Agents sometimes wrap code in ```python fences despite instructions.
     Pull the code out cleanly."""
     m = re.search(r"```(?:python)?\s*(.*?)```", text, re.DOTALL)
+    if m:
+        return m.group(1).strip()
+    # Fallback: a truncated response may open a fence but never close it
+    # (e.g. thinking-model output cut off at max_tokens). Salvage what's there
+    # rather than handing prose to the executor.
+    m = re.search(r"```(?:python)?\s*(.*)", text, re.DOTALL)
     return (m.group(1) if m else text).strip()
