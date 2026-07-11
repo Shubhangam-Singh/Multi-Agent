@@ -44,6 +44,12 @@ _CLIENTS: dict[tuple[str, str], OpenAI] = {}
 MAX_RATE_LIMIT_RETRIES = 3
 _BACKOFF_BASE_S = 1
 
+# Circuit breaker: when a key exhausts its quota (429 after all retries),
+# skip it for a cooldown window instead of re-burning ~3-7s of backoff on
+# every subsequent call. {(provider, key): unix_time_when_usable_again}
+_KEY_COOLDOWN_S = 600
+_key_dead_until: dict[tuple[str, str], float] = {}
+
 
 def _keys_for(provider: str) -> list[str]:
     """All configured keys for a provider: KEY_ENV, KEY_ENV_2, KEY_ENV_3, ..."""
@@ -73,12 +79,15 @@ def _client_for(provider: str, api_key: str) -> OpenAI:
     return _CLIENTS[cache_key]
 
 
-def ask(system: str, user: str, max_tokens: int = 8000) -> str:
+def ask(system: str, user: str, max_tokens: int = 8000,
+        temperature: float | None = None, json_mode: bool = False) -> str:
     """Plain text call. Used by agents that return code or prose.
 
     Tries the configured LLM_PROVIDER first; retries on 429 with backoff;
     rotates through the provider's spare keys, then falls back to any other
-    provider with a key set in the environment."""
+    provider with a key set in the environment.
+    temperature: pass ~0.2 for code generation (repeatability); None = default.
+    json_mode: request native JSON output (response_format json_object)."""
     targets = _available_targets()
     if not targets:
         raise RuntimeError(
@@ -88,9 +97,15 @@ def ask(system: str, user: str, max_tokens: int = 8000) -> str:
 
     last_err: Exception | None = None
     for provider, api_key in targets:
+        if _key_dead_until.get((provider, api_key), 0) > time.time():
+            continue  # quota-dead key still cooling down; skip without burning backoff
         client = _client_for(provider, api_key)
         model = PROVIDERS[provider]["model"]
-        extra = PROVIDERS[provider].get("extra_kwargs", {})
+        extra = dict(PROVIDERS[provider].get("extra_kwargs", {}))
+        if temperature is not None:
+            extra["temperature"] = temperature
+        if json_mode:
+            extra["response_format"] = {"type": "json_object"}
         for attempt in range(MAX_RATE_LIMIT_RETRIES):
             try:
                 resp = client.chat.completions.create(
@@ -110,14 +125,20 @@ def ask(system: str, user: str, max_tokens: int = 8000) -> str:
                 last_err = RuntimeError("Provider returned empty content")
                 if attempt < MAX_RATE_LIMIT_RETRIES - 1:
                     continue
-            except (RateLimitError, APIConnectionError) as e:
-                # Transient: 429s AND network blips (dropped socket, DNS)
-                # deserve the same backoff-and-retry on this provider.
+            except RateLimitError as e:
                 last_err = e
                 if attempt < MAX_RATE_LIMIT_RETRIES - 1:
                     time.sleep(_BACKOFF_BASE_S * (2 ** attempt))
                     continue
-                # retries exhausted on this key; rotate to the next key/provider
+                # quota genuinely exhausted: cool this key down so later calls
+                # rotate past it instantly instead of re-burning backoff
+                _key_dead_until[(provider, api_key)] = time.time() + _KEY_COOLDOWN_S
+            except APIConnectionError as e:
+                # network blip: retry with backoff, but never blame the key
+                last_err = e
+                if attempt < MAX_RATE_LIMIT_RETRIES - 1:
+                    time.sleep(_BACKOFF_BASE_S * (2 ** attempt))
+                    continue
             except APIStatusError as e:
                 last_err = e
                 if e.status_code >= 500 and attempt < MAX_RATE_LIMIT_RETRIES - 1:
@@ -138,8 +159,9 @@ def _strip_fences(text: str) -> str:
 
 
 def ask_json(system: str, user: str, max_tokens: int = 2000, retries: int = 2):
-    """JSON call with self-repair. Cheaper models often mangle JSON, so we retry
-    by feeding the parse error back to the model."""
+    """JSON call with self-repair. Native JSON mode (response_format) makes the
+    provider emit valid JSON; the strip-fences + retry loop stays as a second
+    net for providers/models where the hint is best-effort."""
     sys = system + "\nRespond with ONLY valid JSON. No markdown fences, no prose."
     last_err = ""
     for attempt in range(retries + 1):
@@ -147,7 +169,7 @@ def ask_json(system: str, user: str, max_tokens: int = 2000, retries: int = 2):
             f"{user}\n\nYour previous reply could not be parsed as JSON.\n"
             f"Error: {last_err}\nReturn ONLY valid JSON this time."
         )
-        raw = ask(sys, prompt, max_tokens)
+        raw = ask(sys, prompt, max_tokens, json_mode=True)
         try:
             return json.loads(_strip_fences(raw))
         except json.JSONDecodeError as e:

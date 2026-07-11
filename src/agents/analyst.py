@@ -18,8 +18,10 @@ Output ONLY python code."""
 MAX_CODE_ATTEMPTS = 3
 
 
-def _run_step(step: str, feedback: str, run_dir: str) -> dict:
+def _run_step(step: str, feedback: str, run_dir: str, schema: str) -> dict:
     prompt = f"Analysis step: {step}"
+    if schema:
+        prompt += f"\n\nSchema of cleaned.csv (the file you must load):\n{schema}"
     if feedback:
         prompt += (f"\n\nA reviewer rejected the previous analysis. "
                    f"Address this specifically: {feedback}")
@@ -30,7 +32,7 @@ def _run_step(step: str, feedback: str, run_dir: str) -> dict:
         full_prompt = prompt
         if last_err:
             full_prompt += f"\n\nYour previous code failed with:\n{last_err}\nFix it."
-        code = extract_code(ask(SYSTEM, full_prompt))
+        code = extract_code(ask(SYSTEM, full_prompt, temperature=0.2))
         result = run_code(code, run_dir)
         if result["status"] == "ok":
             return {"step": step, "code": code,
@@ -42,6 +44,7 @@ def _run_step(step: str, feedback: str, run_dir: str) -> dict:
 
 def analyst_node(state) -> dict:
     feedback = state.get("critic_feedback", "")
-    results = [_run_step(step, feedback, state["run_dir"])
+    schema = state.get("schema_summary", "")
+    results = [_run_step(step, feedback, state["run_dir"], schema)
                for step in state["plan"]]
     return {"results": results}

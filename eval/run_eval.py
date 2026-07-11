@@ -52,6 +52,9 @@ def main():
             "seconds": elapsed,
             "score": grade["score"],
             "reason": grade["reason"],
+            # stored so a human can re-grade the judge's decision later
+            # (eval/calibrate_judge.py) with the same context the judge saw
+            "report": final["report"][:3000],
         })
         print(f"Q{q['id']}: {grade['score']} ({elapsed}s)")
 

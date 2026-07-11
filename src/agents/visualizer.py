@@ -25,14 +25,17 @@ MAX_CODE_ATTEMPTS = 3  # same self-repair pattern as the analyst (approved devia
 def visualizer_node(state) -> dict:
     findings = "\n".join(r["output"][:800] for r in state["results"]
                          if r["status"] == "ok")
+    schema = state.get("schema_summary", "")
     prompt = f"Question: {state['question']}\n\nFindings:\n{findings}"
+    if schema:
+        prompt += f"\n\nSchema of cleaned.csv (the file you must load):\n{schema}"
 
     last_err = ""
     for attempt in range(MAX_CODE_ATTEMPTS):
         full_prompt = prompt
         if last_err:
             full_prompt += f"\n\nYour previous code failed with:\n{last_err}\nFix it."
-        code = extract_code(ask(SYSTEM, full_prompt))
+        code = extract_code(ask(SYSTEM, full_prompt, temperature=0.2))
         result = run_code(code, state["run_dir"])
         charts = sorted(str(p) for p in Path(state["run_dir"]).glob("chart_*.png"))
         if result["status"] == "ok" and charts:

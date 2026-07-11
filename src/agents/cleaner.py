@@ -2,6 +2,7 @@
 from pathlib import Path
 from src.llm import ask, extract_code
 from src.executor import run_code
+from src.agents.planner import summarize_schema
 
 SYSTEM = """You are a data cleaning specialist. You receive a dataset schema with
 null counts and samples. Write ONE python script that:
@@ -21,7 +22,8 @@ Output ONLY the python code."""
 def cleaner_node(state) -> dict:
     file_name = Path(state["file_path"]).name
     raw = ask(SYSTEM,
-              f"File: {file_name}\n\nSchema:\n{state['schema_summary']}")
+              f"File: {file_name}\n\nSchema:\n{state['schema_summary']}",
+              temperature=0.2)
     code = extract_code(raw)
     result = run_code(code, state["run_dir"])
 
@@ -36,4 +38,13 @@ def cleaner_node(state) -> dict:
         import shutil
         shutil.copy(state["file_path"], cleaned)
 
-    return {"cleaned_path": str(cleaned), "cleaning_log": log or ["No changes needed."]}
+    # Re-summarize the CLEANED file so downstream agents (analyst, visualizer)
+    # see the schema of the data they will actually load, including refreshed
+    # date-format hints (cleaning may have normalized dates to ISO).
+    try:
+        new_schema = summarize_schema(str(cleaned))
+    except Exception:
+        new_schema = state["schema_summary"]  # fall back to the raw schema
+
+    return {"cleaned_path": str(cleaned), "schema_summary": new_schema,
+            "cleaning_log": log or ["No changes needed."]}
