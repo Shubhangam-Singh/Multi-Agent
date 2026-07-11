@@ -19,11 +19,27 @@ SYSTEM = """You are a data visualization specialist. Write ONE python script tha
 Output ONLY python code."""
 
 
+MAX_CODE_ATTEMPTS = 3  # same self-repair pattern as the analyst (approved deviation)
+
+
 def visualizer_node(state) -> dict:
     findings = "\n".join(r["output"][:800] for r in state["results"]
                          if r["status"] == "ok")
-    code = extract_code(ask(SYSTEM,
-                            f"Question: {state['question']}\n\nFindings:\n{findings}"))
-    run_code(code, state["run_dir"])
+    prompt = f"Question: {state['question']}\n\nFindings:\n{findings}"
+
+    last_err = ""
+    for attempt in range(MAX_CODE_ATTEMPTS):
+        full_prompt = prompt
+        if last_err:
+            full_prompt += f"\n\nYour previous code failed with:\n{last_err}\nFix it."
+        code = extract_code(ask(SYSTEM, full_prompt))
+        result = run_code(code, state["run_dir"])
+        charts = sorted(str(p) for p in Path(state["run_dir"]).glob("chart_*.png"))
+        if result["status"] == "ok" and charts:
+            return {"charts": charts}
+        last_err = result["stderr"] or "Script ran but produced no chart_*.png files."
+
+    # all attempts failed: return whatever exists (may be empty) — the
+    # pipeline still terminates and the report discloses the gap
     charts = sorted(str(p) for p in Path(state["run_dir"]).glob("chart_*.png"))
     return {"charts": charts}
