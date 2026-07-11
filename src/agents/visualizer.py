@@ -12,6 +12,10 @@ SYSTEM = """You are a data visualization specialist. Write ONE python script tha
 - each chart MUST have a title, axis labels, and plt.tight_layout()
 - save each chart as chart_1.png, chart_2.png ... at dpi=150
 - do NOT call plt.show()
+- when parsing dates: NEVER call bare pd.to_datetime(col). Check the sample
+  values; if the first component can exceed 12 it is day-first. Use
+  pd.to_datetime(col, format='mixed', dayfirst=True/False per the samples),
+  with errors='coerce' as a last resort (and report how many values failed).
 Output ONLY python code."""
 
 

@@ -11,6 +11,10 @@ null counts and samples. Write ONE python script that:
    duplicate rows, impossible values (negative quantities, future dates)
 3. prints one line per fix, exactly: LOG: <what you did and how many rows>
 4. saves the result to 'cleaned.csv' in the current directory (index=False)
+5. when parsing dates: NEVER call bare pd.to_datetime(col). Check the sample
+   values; if the first component can exceed 12 it is day-first. Use
+   pd.to_datetime(col, format='mixed', dayfirst=True/False per the samples),
+   with errors='coerce' as a last resort (and report how many values failed).
 Output ONLY the python code."""
 
 

@@ -9,6 +9,10 @@ Rules:
 - print every finding as a labeled value, e.g. print("march_drop_pct:", value)
 - for statistics use scipy/pandas built-ins and print p-values where relevant
 - do NOT claim causation; compute and print evidence only
+- when parsing dates: NEVER call bare pd.to_datetime(col). Check the sample
+  values; if the first component can exceed 12 it is day-first. Use
+  pd.to_datetime(col, format='mixed', dayfirst=True/False per the samples),
+  with errors='coerce' as a last resort (and report how many values failed).
 Output ONLY python code."""
 
 MAX_CODE_ATTEMPTS = 3
