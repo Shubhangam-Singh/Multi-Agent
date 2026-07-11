@@ -85,15 +85,21 @@ def ask(system: str, user: str, max_tokens: int = 8000) -> str:
                     **extra,
                 )
                 return resp.choices[0].message.content
-            except RateLimitError as e:
+            except (RateLimitError, APIConnectionError) as e:
+                # Transient: 429s AND network blips (dropped socket, DNS)
+                # deserve the same backoff-and-retry on this provider.
                 last_err = e
                 if attempt < MAX_RATE_LIMIT_RETRIES - 1:
                     time.sleep(_BACKOFF_BASE_S * (2 ** attempt))
                     continue
                 # retries exhausted on this provider; try the next one
-            except (APIConnectionError, APIStatusError) as e:
+            except APIStatusError as e:
                 last_err = e
-                break  # non-rate-limit error: don't retry, move to next provider
+                if e.status_code >= 500 and attempt < MAX_RATE_LIMIT_RETRIES - 1:
+                    # server-side hiccup: retry with backoff
+                    time.sleep(_BACKOFF_BASE_S * (2 ** attempt))
+                    continue
+                break  # 4xx (bad request etc.): retrying won't help, next provider
 
     raise RuntimeError(f"All available providers failed. Last error: {last_err}")
 
