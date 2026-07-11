@@ -4,4 +4,5 @@ workspace/
 __pycache__/
 *.pyc
 eval/results.json
+eval/results_no_critic.json
 eval/data/

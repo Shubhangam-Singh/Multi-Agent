@@ -1,0 +1,72 @@
+[
+  {
+    "id": 1,
+    "dataset": "superstore.csv",
+    "question": "Which region had the highest total sales?",
+    "ground_truth": "West region, total sales approximately 710,220",
+    "type": "factual"
+  },
+  {
+    "id": 2,
+    "dataset": "superstore.csv",
+    "question": "Which region had the lowest total sales?",
+    "ground_truth": "South region, total sales approximately 389,151",
+    "type": "factual"
+  },
+  {
+    "id": 3,
+    "dataset": "superstore.csv",
+    "question": "Which product category generated the most revenue overall?",
+    "ground_truth": "Technology, total sales approximately 827,456 (ahead of Furniture ~728,659 and Office Supplies ~705,422)",
+    "type": "factual"
+  },
+  {
+    "id": 4,
+    "dataset": "superstore.csv",
+    "question": "Which sub-category had the highest total sales?",
+    "ground_truth": "Phones, total sales approximately 327,782 (narrowly ahead of Chairs ~322,823)",
+    "type": "factual"
+  },
+  {
+    "id": 5,
+    "dataset": "superstore.csv",
+    "question": "Which state had the highest total sales?",
+    "ground_truth": "California, total sales approximately 446,306 (ahead of New York ~306,361)",
+    "type": "factual"
+  },
+  {
+    "id": 6,
+    "dataset": "superstore.csv",
+    "question": "Which customer segment contributes the most to total sales?",
+    "ground_truth": "Consumer segment, approximately 1,148,061 in sales (more than half of the ~2.26M total; Corporate ~688,494, Home Office ~424,982)",
+    "type": "factual"
+  },
+  {
+    "id": 7,
+    "dataset": "superstore.csv",
+    "question": "What is the most commonly used shipping mode?",
+    "ground_truth": "Standard Class, used for 5,859 of 9,800 rows (about 60%)",
+    "type": "factual"
+  },
+  {
+    "id": 8,
+    "dataset": "superstore.csv",
+    "question": "Which year had the highest total sales, and how did sales trend across the years?",
+    "ground_truth": "2018 was the highest at approximately 722,052. Trend: 2015 ~479,856, dip in 2016 to ~459,436, then growth in 2017 to ~600,193 and 2018 to ~722,052",
+    "type": "diagnostic"
+  },
+  {
+    "id": 9,
+    "dataset": "superstore.csv",
+    "question": "Which single month (year and month) recorded the highest total sales?",
+    "ground_truth": "November 2018, total sales approximately 117,938 (next: December 2017 ~95,739). Requires correct day-first date parsing",
+    "type": "diagnostic"
+  },
+  {
+    "id": 10,
+    "dataset": "superstore.csv",
+    "question": "Which single product generated the highest total sales?",
+    "ground_truth": "Canon imageCLASS 2200 Advanced Copier, total sales approximately 61,600",
+    "type": "factual"
+  }
+]

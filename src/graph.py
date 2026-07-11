@@ -59,8 +59,9 @@ def build_graph_no_critic():
     return g.compile()
 
 
-def run_pipeline(question: str, file_path: str, run_dir: str) -> PipelineState:
-    graph = build_graph()
+def run_pipeline(question: str, file_path: str, run_dir: str,
+                 use_critic: bool = True) -> PipelineState:
+    graph = build_graph() if use_critic else build_graph_no_critic()
     initial: PipelineState = {
         "question": question, "file_path": file_path, "run_dir": run_dir,
         "schema_summary": "", "plan": [], "cleaned_path": "",

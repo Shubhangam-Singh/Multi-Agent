@@ -1,5 +1,9 @@
 # eval/run_eval.py
-import json, shutil, uuid, time
+# Usage:
+#   python eval/run_eval.py               -> full pipeline, writes eval/results.json
+#   python eval/run_eval.py --no-critic   -> critic-ablation build, writes
+#                                            eval/results_no_critic.json
+import json, shutil, sys, uuid, time
 from pathlib import Path
 from src.graph import run_pipeline
 from src.llm import ask_json
@@ -11,6 +15,11 @@ Return JSON: {"score": "correct" | "incorrect", "reason": "<one line>"}"""
 
 
 def main():
+    use_critic = "--no-critic" not in sys.argv
+    out_file = "eval/results.json" if use_critic else "eval/results_no_critic.json"
+    print(f"Running eval {'WITH critic' if use_critic else 'WITHOUT critic (ablation)'}"
+          f" -> {out_file}\n")
+
     questions = json.loads(Path("eval/questions.json").read_text())
     results = []
 
@@ -21,7 +30,8 @@ def main():
         shutil.copy(Path("eval/data") / q["dataset"], local)
 
         t0 = time.time()
-        final = run_pipeline(q["question"], str(local), str(run_dir))
+        final = run_pipeline(q["question"], str(local), str(run_dir),
+                             use_critic=use_critic)
         elapsed = round(time.time() - t0, 1)
 
         grade = ask_json(
@@ -43,7 +53,7 @@ def main():
     correct = sum(r["score"] == "correct" for r in results)
     total = len(results)
     print(f"\nAccuracy: {correct}/{total} = {correct / total:.0%}")
-    Path("eval/results.json").write_text(json.dumps(results, indent=2))
+    Path(out_file).write_text(json.dumps(results, indent=2))
 
 
 if __name__ == "__main__":
