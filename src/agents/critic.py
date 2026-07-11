@@ -10,6 +10,9 @@ Check three things:
 3. NUMBERS - do the printed values support the implied conclusion? any contradiction?
 Be strict but fair. Reject ONLY for flaws that would change the conclusion, and give
 ONE specific, actionable fix the analyst can perform with this same dataset.
+If the evidence directly answers the question with correct, consistent numbers,
+APPROVE - do not reject for extra analyses the question never asked for;
+minor caveats belong in the report's limitations, not in a rejection.
 Return JSON: {"verdict": "approved" | "rejected", "feedback": "<specific reason and fix, or empty string>"}"""
 
 

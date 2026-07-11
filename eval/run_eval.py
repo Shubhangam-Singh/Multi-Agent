@@ -1,0 +1,50 @@
+# eval/run_eval.py
+import json, shutil, uuid, time
+from pathlib import Path
+from src.graph import run_pipeline
+from src.llm import ask_json
+
+JUDGE = """You are grading a data analysis answer against ground truth.
+Score "correct" if the answer's core claim and key numbers (within 2% tolerance)
+match the ground truth. Otherwise "incorrect".
+Return JSON: {"score": "correct" | "incorrect", "reason": "<one line>"}"""
+
+
+def main():
+    questions = json.loads(Path("eval/questions.json").read_text())
+    results = []
+
+    for q in questions:
+        run_dir = Path("workspace") / f"eval_{q['id']}_{uuid.uuid4().hex[:6]}"
+        run_dir.mkdir(parents=True)
+        local = run_dir / q["dataset"]
+        shutil.copy(Path("eval/data") / q["dataset"], local)
+
+        t0 = time.time()
+        final = run_pipeline(q["question"], str(local), str(run_dir))
+        elapsed = round(time.time() - t0, 1)
+
+        grade = ask_json(
+            JUDGE,
+            f"Question: {q['question']}\n"
+            f"Ground truth: {q['ground_truth']}\n"
+            f"System answer:\n{final['report'][:3000]}",
+        )
+        results.append({
+            **q,
+            "verdict": final["verdict"],
+            "retries": max(final["retry_count"] - 1, 0),
+            "seconds": elapsed,
+            "score": grade["score"],
+            "reason": grade["reason"],
+        })
+        print(f"Q{q['id']}: {grade['score']} ({elapsed}s)")
+
+    correct = sum(r["score"] == "correct" for r in results)
+    total = len(results)
+    print(f"\nAccuracy: {correct}/{total} = {correct / total:.0%}")
+    Path("eval/results.json").write_text(json.dumps(results, indent=2))
+
+
+if __name__ == "__main__":
+    main()

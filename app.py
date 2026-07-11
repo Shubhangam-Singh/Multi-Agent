@@ -169,9 +169,19 @@ if preview_df is not None:
                      f"{preview_df.shape[1]} columns", expanded=False):
         st.dataframe(preview_df.head(15), use_container_width=True)
 
-ready = (file is not None or use_demo) and bool(question.strip())
-run_clicked = st.button("🚀 Analyze", type="primary", disabled=not ready,
-                        use_container_width=True)
+run_clicked = st.button("🚀 Analyze", type="primary", use_container_width=True)
+
+# validate on click instead of disabling the button — Streamlit only commits
+# text_input on Enter/blur, so a disabled button feels broken while typing
+if run_clicked:
+    problems = []
+    if file is None and not use_demo:
+        problems.append("upload a CSV/Excel file (or switch on the demo dataset)")
+    if not question.strip():
+        problems.append("type a question, then press **Enter** so it registers")
+    if problems:
+        st.warning("Almost there — please " + " and ".join(problems) + ".")
+        run_clicked = False
 
 # ---------------------------------------------------------------- pipeline run
 if run_clicked:
@@ -251,8 +261,8 @@ if run_clicked:
         ["📄 Report", "📊 Charts", "🔎 Agent trace"])
 
     with tab_report:
-        st.markdown(f"<div class='report-box'>{final['report']}</div>",
-                    unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown(final["report"])
         st.download_button("⬇️ Download report (markdown)", final["report"],
                            file_name="insightcrew_report.md")
 

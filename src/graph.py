@@ -40,6 +40,25 @@ def build_graph():
     return g.compile()
 
 
+def build_graph_no_critic():
+    """Ablation build for the Phase 6 experiment: identical pipeline with the
+    critic bypassed entirely. The accuracy delta vs build_graph() measures the
+    critic's contribution."""
+    g = StateGraph(PipelineState)
+    g.add_node("planner", planner_node)
+    g.add_node("cleaner", cleaner_node)
+    g.add_node("analyst", analyst_node)
+    g.add_node("visualizer", visualizer_node)
+    g.add_node("reporter", reporter_node)
+    g.add_edge(START, "planner")
+    g.add_edge("planner", "cleaner")
+    g.add_edge("cleaner", "analyst")
+    g.add_edge("analyst", "visualizer")   # skip critic entirely
+    g.add_edge("visualizer", "reporter")
+    g.add_edge("reporter", END)
+    return g.compile()
+
+
 def run_pipeline(question: str, file_path: str, run_dir: str) -> PipelineState:
     graph = build_graph()
     initial: PipelineState = {
