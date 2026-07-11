@@ -5,6 +5,11 @@
 #                                            eval/results_no_critic.json
 import json, shutil, sys, uuid, time
 from pathlib import Path
+
+# `python eval/run_eval.py` puts eval/ (not the CWD) on sys.path, which hides
+# the src package. Point the import path back at the project root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from src.graph import run_pipeline
 from src.llm import ask_json
 
