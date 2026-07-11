@@ -11,7 +11,7 @@ load_dotenv()
 PROVIDERS = {
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "model": "gemini-3.5-flash",
+        "model": "gemini-3.1-flash-lite",
         "key_env": "GEMINI_API_KEY",
         # gemini-3.5-flash is a thinking model on the OpenAI-compat endpoint:
         # hidden reasoning tokens count against max_tokens. Cap the thinking so

@@ -10,7 +10,7 @@ g = OpenAI(
     api_key=os.environ["GEMINI_API_KEY"],
 )
 r = g.chat.completions.create(
-    model="gemini-3.5-flash",
+    model="gemini-3.1-flash-lite",
     messages=[{"role": "user", "content": "Reply with exactly: GEMINI OK"}],
 )
 print(r.choices[0].message.content)
