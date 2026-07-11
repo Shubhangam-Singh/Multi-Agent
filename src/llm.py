@@ -131,8 +131,13 @@ def ask(system: str, user: str, max_tokens: int = 8000,
                     time.sleep(_BACKOFF_BASE_S * (2 ** attempt))
                     continue
                 # quota genuinely exhausted: cool this key down so later calls
-                # rotate past it instantly instead of re-burning backoff
-                _key_dead_until[(provider, api_key)] = time.time() + _KEY_COOLDOWN_S
+                # rotate past it instantly instead of re-burning backoff.
+                # Honor the server's own "retry in Ns" hint when present
+                # (per-minute limits say ~10-60s; daily caps deserve the full
+                # default cooldown).
+                m = re.search(r"retry in ([\d.]+)s", str(e))
+                cooldown = min(float(m.group(1)) + 1, _KEY_COOLDOWN_S) if m else _KEY_COOLDOWN_S
+                _key_dead_until[(provider, api_key)] = time.time() + cooldown
             except APIConnectionError as e:
                 # network blip: retry with backoff, but never blame the key
                 last_err = e
