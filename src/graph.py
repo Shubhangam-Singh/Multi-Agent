@@ -1,6 +1,7 @@
 # src/graph.py
 from langgraph.graph import StateGraph, START, END
 from src.state import PipelineState
+from src.llm import reset_usage
 from src.agents.planner import planner_node
 from src.agents.cleaner import cleaner_node
 from src.agents.analyst import analyst_node
@@ -59,13 +60,20 @@ def build_graph_no_critic():
     return g.compile()
 
 
-def run_pipeline(question: str, file_path: str, run_dir: str,
-                 use_critic: bool = True) -> PipelineState:
-    graph = build_graph() if use_critic else build_graph_no_critic()
-    initial: PipelineState = {
+def initial_state(question: str, file_path: str, run_dir: str) -> PipelineState:
+    """The zeroed whiteboard for one run. Single source of truth so app.py and
+    run_pipeline can't drift out of sync on the schema."""
+    return {
         "question": question, "file_path": file_path, "run_dir": run_dir,
         "schema_summary": "", "plan": [], "cleaned_path": "",
         "cleaning_log": [], "results": [], "verdict": "",
         "critic_feedback": "", "retry_count": 0, "charts": [], "report": "",
+        "usage": {},
     }
-    return graph.invoke(initial)
+
+
+def run_pipeline(question: str, file_path: str, run_dir: str,
+                 use_critic: bool = True) -> PipelineState:
+    reset_usage()  # scope token/cost accounting to this run
+    graph = build_graph() if use_critic else build_graph_no_critic()
+    return graph.invoke(initial_state(question, file_path, run_dir))

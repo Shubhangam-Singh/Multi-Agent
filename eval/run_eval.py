@@ -45,22 +45,29 @@ def main():
             f"Ground truth: {q['ground_truth']}\n"
             f"System answer:\n{final['report'][:3000]}",
         )
+        usage = final.get("usage") or {}
         results.append({
             **q,
             "verdict": final["verdict"],
             "retries": max(final["retry_count"] - 1, 0),
             "seconds": elapsed,
+            "tokens": usage.get("prompt_tokens", 0) + usage.get("completion_tokens", 0),
+            "cost_usd": round(usage.get("cost_usd", 0.0), 5),
             "score": grade["score"],
             "reason": grade["reason"],
             # stored so a human can re-grade the judge's decision later
             # (eval/calibrate_judge.py) with the same context the judge saw
             "report": final["report"][:3000],
         })
-        print(f"Q{q['id']}: {grade['score']} ({elapsed}s)")
+        print(f"Q{q['id']}: {grade['score']} ({elapsed}s, "
+              f"{results[-1]['tokens']:,} tok)")
 
     correct = sum(r["score"] == "correct" for r in results)
     total = len(results)
+    avg_s = sum(r["seconds"] for r in results) / total
+    tot_cost = sum(r["cost_usd"] for r in results)
     print(f"\nAccuracy: {correct}/{total} = {correct / total:.0%}")
+    print(f"Avg {avg_s:.1f}s/question · total approx ${tot_cost:.3f} at paid rates")
     Path(out_file).write_text(json.dumps(results, indent=2))
 
 

@@ -7,3 +7,7 @@ eval/results.json
 eval/results_no_critic.json
 eval/judge_calibration.json
 eval/data/
+
+# streamlit auto-creates these symlinks into the venv on run
+.agents/
+.claude/

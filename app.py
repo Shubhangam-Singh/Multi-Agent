@@ -6,7 +6,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from src.graph import build_graph, MAX_RETRIES
+from src.graph import build_graph, initial_state, MAX_RETRIES
+from src.llm import reset_usage
 from src.state import PipelineState
 
 # ---------------------------------------------------------------- page setup
@@ -195,12 +196,8 @@ if run_clicked:
         fpath = run_dir / DEMO_PATH.name
         shutil.copy(DEMO_PATH, fpath)
 
-    initial: PipelineState = {
-        "question": question, "file_path": str(fpath), "run_dir": str(run_dir),
-        "schema_summary": "", "plan": [], "cleaned_path": "",
-        "cleaning_log": [], "results": [], "verdict": "",
-        "critic_feedback": "", "retry_count": 0, "charts": [], "report": "",
-    }
+    initial: PipelineState = initial_state(question, str(fpath), str(run_dir))
+    reset_usage()  # scope token/cost accounting to this run
 
     st.markdown("### 🎬 The crew at work")
     agent_row = st.empty()
@@ -248,7 +245,7 @@ if run_clicked:
     retries = max(final["retry_count"] - 1, 0) if final["retry_count"] else 0
     ok_steps = sum(1 for r in final["results"] if r["status"] == "ok")
 
-    m1, m2, m3, m4 = st.columns(4)
+    m1, m2, m3, m4, m5 = st.columns(5)
     verdict = final["verdict"] or "n/a"
     badge_cls = "approved" if verdict == "approved" else "rejected"
     m1.markdown(f"**Critic verdict**<br><span class='badge {badge_cls}'>"
@@ -256,6 +253,12 @@ if run_clicked:
     m2.metric("Critic retries", retries)
     m3.metric("Steps succeeded", f"{ok_steps}/{len(final['results'])}")
     m4.metric("Charts", len(final["charts"]))
+    usage = final.get("usage") or {}
+    tot_tokens = usage.get("prompt_tokens", 0) + usage.get("completion_tokens", 0)
+    m5.metric("Tokens (LLM calls)",
+              f"{tot_tokens:,}",
+              help=f"{usage.get('calls', 0)} calls · approx ${usage.get('cost_usd', 0):.4f} "
+                   f"at paid rates (free on Gemini's free tier)")
 
     tab_report, tab_charts, tab_trace = st.tabs(
         ["📄 Report", "📊 Charts", "🔎 Agent trace"])

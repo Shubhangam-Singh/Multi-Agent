@@ -50,6 +50,41 @@ _BACKOFF_BASE_S = 1
 _KEY_COOLDOWN_S = 600
 _key_dead_until: dict[tuple[str, str], float] = {}
 
+# Usage tracking: accumulate tokens/cost across all calls so the UI and eval
+# can report "this analysis cost N tokens ~= $X". Approx USD per 1M tokens
+# (input, output) at July 2026 list prices; Gemini free tier is $0 but we
+# still price it so the number reflects what a paid run would cost.
+_PRICING = {
+    "gemini-3.1-flash-lite": (0.10, 0.40),
+    "gemini-3.5-flash": (0.30, 2.50),
+    "deepseek-chat": (0.27, 1.10),
+    "llama-3.3-70b-versatile": (0.59, 0.79),
+}
+_usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0}
+
+
+def _record_usage(model: str, usage) -> None:
+    if usage is None:
+        return
+    pt = getattr(usage, "prompt_tokens", 0) or 0
+    ct = getattr(usage, "completion_tokens", 0) or 0
+    in_rate, out_rate = _PRICING.get(model, (0.0, 0.0))
+    _usage["calls"] += 1
+    _usage["prompt_tokens"] += pt
+    _usage["completion_tokens"] += ct
+    _usage["cost_usd"] += (pt * in_rate + ct * out_rate) / 1_000_000
+
+
+def get_usage() -> dict:
+    """Snapshot of cumulative usage since process start (or last reset)."""
+    return dict(_usage)
+
+
+def reset_usage() -> None:
+    """Zero the counters — call at the start of a run to scope the cost to it."""
+    for k in _usage:
+        _usage[k] = 0 if k != "cost_usd" else 0.0
+
 
 def _keys_for(provider: str) -> list[str]:
     """All configured keys for a provider: KEY_ENV, KEY_ENV_2, KEY_ENV_3, ..."""
@@ -119,6 +154,7 @@ def ask(system: str, user: str, max_tokens: int = 8000,
                 )
                 content = resp.choices[0].message.content
                 if content and content.strip():
+                    _record_usage(model, getattr(resp, "usage", None))
                     return content
                 # Empty/None content (e.g. output eaten by hidden thinking):
                 # treat as retryable rather than crashing a downstream caller.

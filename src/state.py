@@ -34,3 +34,6 @@ class PipelineState(TypedDict):
     # -- output stages --
     charts: list[str]         # PNG file paths
     report: str               # final markdown report
+
+    # -- observability --
+    usage: dict               # cumulative tokens/cost for this run

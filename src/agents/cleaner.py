@@ -16,6 +16,11 @@ null counts and samples. Write ONE python script that:
    values; if the first component can exceed 12 it is day-first. Use
    pd.to_datetime(col, format='mixed', dayfirst=True/False per the samples),
    with errors='coerce' as a last resort (and report how many values failed).
+6. for missing NUMERIC values: NEVER blindly fill with 0 (it distorts sums and
+   averages). Prefer to reconstruct from related columns when the relationship
+   is obvious (e.g. Sales = Quantity * unit_price where unit_price is derivable
+   from other rows of the same product); otherwise drop the row. State which
+   choice you made and why in the LOG line.
 Output ONLY the python code."""
 
 

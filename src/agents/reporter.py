@@ -1,5 +1,5 @@
 # src/agents/reporter.py
-from src.llm import ask
+from src.llm import ask, get_usage
 
 SYSTEM = """You are writing the final analysis report for a business user.
 Use this markdown structure exactly:
@@ -34,4 +34,5 @@ def reporter_node(state) -> dict:
         f"Evidence:\n{evidence}",
         max_tokens=3000,
     )
-    return {"report": report}
+    # attach cumulative usage for this run (reporter is the terminal node)
+    return {"report": report, "usage": get_usage()}

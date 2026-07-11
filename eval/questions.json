@@ -68,5 +68,40 @@
     "question": "Which single product generated the highest total sales?",
     "ground_truth": "Canon imageCLASS 2200 Advanced Copier, total sales approximately 61,600",
     "type": "factual"
+  },
+  {
+    "id": 11,
+    "dataset": "demo_sales.csv",
+    "question": "Which region had the highest total sales?",
+    "ground_truth": "West, total sales approximately 245,185 (ahead of North ~203,070)",
+    "type": "factual"
+  },
+  {
+    "id": 12,
+    "dataset": "demo_sales.csv",
+    "question": "Which product category was the most profitable overall?",
+    "ground_truth": "Furniture, total profit approximately 73,290 (more than half of the ~128,674 total profit)",
+    "type": "factual"
+  },
+  {
+    "id": 13,
+    "dataset": "demo_sales.csv",
+    "question": "Which single product generated the highest total sales?",
+    "ground_truth": "Study Table, total sales approximately 148,225 (just ahead of Bed Frame ~140,175)",
+    "type": "factual"
+  },
+  {
+    "id": 14,
+    "dataset": "demo_sales.csv",
+    "question": "Is there a relationship between discount level and profitability? Do high discounts lead to losses?",
+    "ground_truth": "Yes. Loss-making orders carry a much higher average discount (~0.34) than profitable orders (~0.07); all 5 loss-making rows have discounts of 0.3-0.4. High discounts are associated with negative profit.",
+    "type": "diagnostic"
+  },
+  {
+    "id": 15,
+    "dataset": "demo_sales.csv",
+    "question": "How many valid records remain after removing duplicates and invalid rows, and what data quality issues exist?",
+    "ground_truth": "119 valid rows remain from 124 raw (3 exact duplicate rows removed, 2 rows with negative Quantity removed). There are also 3 rows with missing Sales values that must be imputed or dropped, not filled with 0.",
+    "type": "diagnostic"
   }
 ]
