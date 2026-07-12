@@ -2,7 +2,7 @@
 
 **A 6-agent autonomous data-analysis system: upload a CSV, ask a question in plain English, and an AI team plans, cleans, analyzes, verifies, visualizes, and reports — with evidence and honest limitations.**
 
-Built with LangGraph + a provider-agnostic LLM layer (Gemini / DeepSeek / Groq via the OpenAI SDK), pandas, matplotlib, and Streamlit. No GPU required — the models run in the cloud; your machine only runs Python.
+Built with LangGraph + a provider-agnostic LLM layer (Gemini / DeepSeek / Groq / Cerebras / Mistral / OpenRouter via the OpenAI SDK), pandas, matplotlib, and Streamlit. No GPU required — the models run in the cloud; your machine only runs Python.
 
 ---
 
@@ -42,7 +42,7 @@ Built with LangGraph + a provider-agnostic LLM layer (Gemini / DeepSeek / Groq v
 - **Only the Critic can send work backwards**, with a specific, actionable rejection reason. The retry cap lives in the *graph's* routing function, so no agent controls its own re-entry.
 - **Two nested self-repair loops:** the Analyst and Visualizer retry crashed scripts up to 3 times (feeding the traceback back to the model); the Critic loop retries the whole analysis up to 2 times (feeding semantic feedback back).
 - **Sandboxed execution:** LLM-generated code runs in a subprocess with a 60s timeout, a dangerous-pattern blocklist, and a **stripped environment** (no API keys are inherited — verified by an obfuscation test that bypasses the blocklist). This is first-layer safety, not real sandboxing; the production answer is a container with `--network=none`.
-- **Provider-agnostic LLM layer:** one env var switches Gemini / DeepSeek / Groq. Multiple keys per provider rotate automatically on quota exhaustion; transient errors (429s, dropped connections, 5xx) retry with exponential backoff.
+- **Provider-agnostic LLM layer:** one env var switches the primary provider (Gemini / DeepSeek / Groq / Cerebras / Mistral / OpenRouter). Multiple keys per provider rotate automatically on quota exhaustion, then the chain falls through to the next *provider* entirely — each provider is an independent free-tier quota pool, so adding providers multiplies daily capacity far more than adding more keys to one. Transient errors (429s, dropped connections, 5xx) retry with exponential backoff; a per-key circuit breaker honors the provider's own retry-after hint instead of re-burning backoff on every call.
 
 ## Tech stack
 

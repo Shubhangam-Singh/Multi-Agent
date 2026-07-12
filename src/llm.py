@@ -28,6 +28,29 @@ PROVIDERS = {
         "model": "llama-3.3-70b-versatile",
         "key_env": "GROQ_API_KEY",
     },
+    # --- additional free-tier fallback providers (approved deviation, see
+    # NOTES.md) - each is its own independent quota pool, so adding providers
+    # (not just more keys on one provider) is what actually multiplies daily
+    # capacity when the free-tier wall is the bottleneck.
+    "cerebras": {
+        "base_url": "https://api.cerebras.ai/v1",
+        "model": "gemma-4-31b",  # non-thinking model; gpt-oss-120b on this
+        # endpoint returns empty content (hidden reasoning eats the budget,
+        # same failure mode as early Gemini - avoided deliberately)
+        "key_env": "CEREBRAS_API_KEY",
+    },
+    "mistral": {
+        "base_url": "https://api.mistral.ai/v1",
+        "model": "mistral-small-latest",
+        "key_env": "MISTRAL_API_KEY",
+    },
+    "openrouter": {
+        "base_url": "https://openrouter.ai/api/v1",
+        "model": "nvidia/nemotron-3-nano-30b-a3b:free",  # weakest instruction
+        # following of the fallback chain - shared free pool, other :free
+        # slugs 429'd immediately in testing; last resort only.
+        "key_env": "OPENROUTER_API_KEY",
+    },
 }
 
 _PRIMARY = os.getenv("LLM_PROVIDER", "gemini")
