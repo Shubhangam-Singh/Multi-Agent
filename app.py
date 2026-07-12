@@ -88,6 +88,23 @@ AGENTS = [
 AGENT_INDEX = {name: i for i, (name, *_ ) in enumerate(AGENTS)}
 
 
+def friendly_error(exc: Exception) -> tuple[str, str]:
+    """Map a raw pipeline exception to (title, guidance) for a clean error card."""
+    msg = str(exc)
+    if any(s in msg for s in ("429", "quota", "RESOURCE_EXHAUSTED", "Insufficient Balance")):
+        return ("😴 The AI provider is out of quota right now",
+                "All configured API keys have hit their rate/quota limit. "
+                "Wait for the daily reset, add another key to `.env`, or switch "
+                "`LLM_PROVIDER`. Then restart the app so it reloads `.env`.")
+    if "Connection error" in msg or "APIConnectionError" in msg:
+        return ("🌐 Couldn't reach the AI provider",
+                "This looks like a temporary network blip between your machine and "
+                "the model API. Check your internet connection and click Analyze again.")
+    return ("⚠️ The analysis run hit an unexpected error",
+            "Something went wrong mid-pipeline. The technical detail is below — "
+            "try again, and if it persists check the terminal running Streamlit.")
+
+
 def render_agent_row(placeholder, done: set, active: str | None, critic_passes: int):
     cols_html = []
     for name, emoji, label, role in AGENTS:
@@ -210,30 +227,42 @@ if run_clicked:
 
     render_agent_row(agent_row, done, "planner", critic_passes)
     status_line.info("🧭 Planner is reading your data's schema and drafting a plan…")
+    current_label = "Planner"  # tracks who is running, for a clean error message
 
     graph = build_graph()
     # stream node-by-node so the user watches each agent finish
-    for update in graph.stream(initial):
-        for node, delta in update.items():
-            final.update(delta)
-            done.add(node)
-            if node == "critic":
-                critic_passes += 1
-                if final["verdict"] == "rejected" and final["retry_count"] <= MAX_RETRIES:
-                    # analyst is being sent back — reopen it
-                    done.discard("analyst")
-                    status_line.warning(
-                        f"🧐 Critic rejected the analysis (pass {critic_passes}): "
-                        f"“{final['critic_feedback'][:180]}…” — Analyst is redoing it."
-                    )
-                    render_agent_row(agent_row, done, "analyst", critic_passes)
-                    continue
-            nxt_idx = AGENT_INDEX[node] + 1
-            nxt = AGENTS[nxt_idx][0] if nxt_idx < len(AGENTS) else None
-            render_agent_row(agent_row, done, nxt, critic_passes)
-            if nxt:
-                _, emoji, label, role = AGENTS[nxt_idx]
-                status_line.info(f"{emoji} {label} is working — {role}…")
+    try:
+        for update in graph.stream(initial):
+            for node, delta in update.items():
+                final.update(delta)
+                done.add(node)
+                if node == "critic":
+                    critic_passes += 1
+                    if final["verdict"] == "rejected" and final["retry_count"] <= MAX_RETRIES:
+                        # analyst is being sent back — reopen it
+                        done.discard("analyst")
+                        status_line.warning(
+                            f"🧐 Critic rejected the analysis (pass {critic_passes}): "
+                            f"“{final['critic_feedback'][:180]}…” — Analyst is redoing it."
+                        )
+                        render_agent_row(agent_row, done, "analyst", critic_passes)
+                        current_label = "Analyst"
+                        continue
+                nxt_idx = AGENT_INDEX[node] + 1
+                nxt = AGENTS[nxt_idx][0] if nxt_idx < len(AGENTS) else None
+                render_agent_row(agent_row, done, nxt, critic_passes)
+                if nxt:
+                    _, emoji, label, role = AGENTS[nxt_idx]
+                    status_line.info(f"{emoji} {label} is working — {role}…")
+                    current_label = label
+    except Exception as exc:  # pipeline failed mid-run — show a clean card, not a traceback
+        status_line.empty()
+        title, guidance = friendly_error(exc)
+        st.error(f"### {title}\n\n{guidance}\n\n"
+                 f"_Stopped while the **{current_label}** step was running._")
+        with st.expander("Technical detail (for debugging)"):
+            st.code(f"{type(exc).__name__}: {exc}")
+        st.stop()
 
     elapsed = time.time() - t0
     render_agent_row(agent_row, done, None, critic_passes)
