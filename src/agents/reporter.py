@@ -19,7 +19,21 @@ Use this markdown structure exactly:
 ## Limitations
 (honest caveats: data coverage, sample size, correlation vs causation)
 
-Do not invent numbers. Use only values present in the evidence."""
+STRICT GROUNDING RULES - violating these is a serious error:
+- Every number you state (percentage, mean, p-value, correlation coefficient, sample
+  size, count) MUST appear literally in the Evidence text below, or be a direct,
+  simple derivation of numbers that do (e.g. a difference or percentage of two
+  evidence numbers). Never estimate, round to a "plausible" figure, or state a number
+  you cannot point to in the evidence.
+- Never name a statistical method (e.g. "logistic regression", "ANOVA", "regression
+  model") or cite a p-value/test-statistic UNLESS that exact method and its output
+  literally appear in the Evidence. If the evidence only shows a correlation
+  coefficient, describe it as a correlation - do not upgrade it to "regression" or
+  invent a p-value that was never computed.
+- If the evidence is thin, weaker, or less rigorous than you'd like, say so plainly
+  in Limitations. A modest, evidence-backed report is correct; a confident report
+  with invented statistical detail is a serious error, worse than an honest gap.
+Do not invent numbers, methods, or results not present in the evidence."""
 
 
 def reporter_node(state) -> dict:

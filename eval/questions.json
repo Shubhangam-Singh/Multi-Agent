@@ -119,5 +119,12 @@
     "ground_truth": "Support has by far the highest attrition: 37.5% (15/40) vs 10-15% in other departments. In a company-wide logistic regression (Attrition ~ Department + OvertimeHoursPerMonth + SatisfactionScore) only Department[Support] remains significant (coef ~2.77, p~0.03); overtime (p~0.81) and satisfaction (p~0.16) are NOT independently significant - they are correlates of being in Support rather than independent predictors of who leaves.",
     "type": "diagnostic",
     "required_terms_in_code": ["logit", "Logit", "LogisticRegression"]
+  },
+  {
+    "id": 18,
+    "dataset": "saas_churn.csv",
+    "question": "Which segment churns most and why?",
+    "ground_truth": "Basic plan churns far more than others: 50% (30/60) vs Pro 15% (9/60) and Enterprise 6.7% (4/60). Within Basic, churned customers show notably fewer logins recently (i.e. higher LastLoginDaysAgo) than retained ones. Company-wide, MonthlyRevenue, SupportTickets, and LastLoginDaysAgo are all correlated with churn (corr ~-0.30, +0.26, +0.38 respectively); a company-wide multivariate logistic regression finds MonthlyRevenue (p~0.026) and LastLoginDaysAgo (p~0.005) significant, SupportTickets (p~0.22) not - though a within-Basic-segment-only regression (n=60) finds none of the three individually significant (p~0.65, 0.49, 0.069), since segment membership itself absorbs most of the signal. Any specific numbers or method names (e.g. 'logistic regression', a p-value) in the report MUST be traceable to code actually run in that pipeline session - correlation/ANOVA/t-test based answers are equally valid if that is genuinely what was computed.",
+    "type": "diagnostic"
   }
 ]
