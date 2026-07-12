@@ -1,4 +1,5 @@
 # src/agents/cleaner.py
+from datetime import date
 from pathlib import Path
 from src.llm import ask, extract_code
 from src.executor import run_code
@@ -9,7 +10,9 @@ null counts and samples. Write ONE python script that:
 1. loads the file (name given below) with pandas; if a plain read_csv fails,
    fall back to encoding='latin1'
 2. fixes ONLY what is needed: wrong dtypes (dates stored as text, numbers as text),
-   duplicate rows, impossible values (negative quantities, future dates)
+   duplicate rows, impossible values (negative quantities, dates AFTER the
+   "today" date given below - never hardcode your own idea of the current year;
+   your training data is older than this dataset may be)
 3. prints one line per fix, exactly: LOG: <what you did and how many rows>
 4. saves the result to 'cleaned.csv' in the current directory (index=False)
 5. when parsing dates: NEVER call bare pd.to_datetime(col). Check the sample
@@ -27,7 +30,8 @@ Output ONLY the python code."""
 def cleaner_node(state) -> dict:
     file_name = Path(state["file_path"]).name
     raw = ask(SYSTEM,
-              f"File: {file_name}\n\nSchema:\n{state['schema_summary']}",
+              f"File: {file_name}\nToday's date: {date.today().isoformat()}\n\n"
+              f"Schema:\n{state['schema_summary']}",
               temperature=0.2)
     code = extract_code(raw)
     result = run_code(code, state["run_dir"])

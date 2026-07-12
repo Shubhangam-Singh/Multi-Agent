@@ -103,5 +103,21 @@
     "question": "How many valid records remain after removing duplicates and invalid rows, and what data quality issues exist?",
     "ground_truth": "119 valid rows remain from 124 raw (3 exact duplicate rows removed, 2 rows with negative Quantity removed). There are also 3 rows with missing Sales values that must be imputed or dropped, not filled with 0.",
     "type": "diagnostic"
+  },
+  {
+    "id": 16,
+    "dataset": "marketing_campaigns.csv",
+    "question": "Why did Facebook Ads conversions drop in April?",
+    "ground_truth": "Facebook Ads conversions fell from 156 (March) to 88 (April), a ~44% drop. The driver visible in the data: April spend ROSE to ~68,048 (from ~50,447) while clicks fell from 4,078 to 2,321, so cost-per-click roughly doubled (12.37 -> 29.32) - an efficiency collapse, not a budget cut. Numbers must be Facebook-only, NOT all-channel totals (704 -> 633).",
+    "type": "diagnostic",
+    "required_terms_in_code": ["Facebook"]
+  },
+  {
+    "id": 17,
+    "dataset": "employee_attrition.csv",
+    "question": "Which department has the highest attrition, and what's likely driving it?",
+    "ground_truth": "Support has by far the highest attrition: 37.5% (15/40) vs 10-15% in other departments. In a company-wide logistic regression (Attrition ~ Department + OvertimeHoursPerMonth + SatisfactionScore) only Department[Support] remains significant (coef ~2.77, p~0.03); overtime (p~0.81) and satisfaction (p~0.16) are NOT independently significant - they are correlates of being in Support rather than independent predictors of who leaves.",
+    "type": "diagnostic",
+    "required_terms_in_code": ["logit", "Logit", "LogisticRegression"]
   }
 ]

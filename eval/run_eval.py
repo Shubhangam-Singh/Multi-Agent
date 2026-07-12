@@ -45,6 +45,14 @@ def main():
             f"Ground truth: {q['ground_truth']}\n"
             f"System answer:\n{final['report'][:3000]}",
         )
+        # code-grounded process check: did the analysis code actually use the
+        # required method/filter? (LLM-judge text scoring alone can be fooled
+        # by fluent reports computed the wrong way)
+        method_compliance = None
+        if "required_terms_in_code" in q:
+            all_code = " ".join(r["code"] for r in final["results"])
+            method_compliance = any(t in all_code for t in q["required_terms_in_code"])
+
         usage = final.get("usage") or {}
         results.append({
             **q,
@@ -55,18 +63,24 @@ def main():
             "cost_usd": round(usage.get("cost_usd", 0.0), 5),
             "score": grade["score"],
             "reason": grade["reason"],
+            "method_compliance": method_compliance,
             # stored so a human can re-grade the judge's decision later
             # (eval/calibrate_judge.py) with the same context the judge saw
             "report": final["report"][:3000],
         })
+        mc = "" if method_compliance is None else f", code-check: {'PASS' if method_compliance else 'FAIL'}"
         print(f"Q{q['id']}: {grade['score']} ({elapsed}s, "
-              f"{results[-1]['tokens']:,} tok)")
+              f"{results[-1]['tokens']:,} tok{mc})")
 
     correct = sum(r["score"] == "correct" for r in results)
     total = len(results)
     avg_s = sum(r["seconds"] for r in results) / total
     tot_cost = sum(r["cost_usd"] for r in results)
     print(f"\nAccuracy: {correct}/{total} = {correct / total:.0%}")
+    checked = [r for r in results if r["method_compliance"] is not None]
+    if checked:
+        passed = sum(r["method_compliance"] for r in checked)
+        print(f"Code-grounded method compliance: {passed}/{len(checked)}")
     print(f"Avg {avg_s:.1f}s/question · total approx ${tot_cost:.3f} at paid rates")
     Path(out_file).write_text(json.dumps(results, indent=2))
 

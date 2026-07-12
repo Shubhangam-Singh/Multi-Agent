@@ -4,6 +4,7 @@ openai>=1.40
 pandas>=2.2
 matplotlib>=3.9
 scipy>=1.13
+statsmodels>=0.14
 streamlit>=1.38
 python-dotenv>=1.0
 openpyxl>=3.1
